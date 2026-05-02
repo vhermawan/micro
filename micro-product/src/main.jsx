@@ -1,18 +1,33 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import ReactDOM from "react-dom/client";
 
 // Data produk sederhana
 const PRODUCTS = [
-  { id: 1, name: "Headphone", price: 450000, emoji: "🎧" },
-  { id: 2, name: "Keyboard", price: 890000, emoji: "⌨️" },
-  { id: 3, name: "Mouse Wireless", price: 250000, emoji: "🖱️" },
-  { id: 4, name: "Buku React", price: 150000, emoji: "📘" },
-  { id: 5, name: "Buku JavaScript", price: 120000, emoji: "📗" },
-  { id: 6, name: "USB Hub", price: 180000, emoji: "🔌" },
+  { id: 1, name: "Headphone", price: 450000, emoji: "🎧", category: "electronics" },
+  { id: 2, name: "Keyboard", price: 890000, emoji: "⌨️", category: "electronics" },
+  { id: 3, name: "Mouse Wireless", price: 250000, emoji: "🖱️", category: "electronics" },
+  { id: 4, name: "Buku React", price: 150000, emoji: "📘", category: "books" },
+  { id: 5, name: "Buku JavaScript", price: 120000, emoji: "📗", category: "books" },
+  { id: 6, name: "USB Hub", price: 180000, emoji: "🔌", category: "electronics" },
 ];
 
 function ProductList() {
   const [added, setAdded] = useState({});
+  const [activeCategory, setActiveCategory] = useState("all");
+
+  useEffect(() => {
+    const onMessage = (e) => {
+      if (e.data?.type === "category:filter") {
+        setActiveCategory(e.data.category || "all");
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  const filteredProducts = activeCategory === "all"
+    ? PRODUCTS
+    : PRODUCTS.filter((p) => p.category === activeCategory);
 
   const addToCart = (product) => {
     // 1. Simpan ke localStorage (shared state)
@@ -39,9 +54,20 @@ function ProductList() {
 
   return (
     <div style={{ padding: 20, fontFamily: "sans-serif" }}>
-      <h2 style={{ marginBottom: 16 }}>📦 Katalog Produk</h2>
+      <h2 style={{ marginBottom: 16 }}>
+        📦 Katalog Produk
+        {activeCategory !== "all" && (
+          <span style={{
+            marginLeft: 10, fontSize: 13, fontWeight: 400,
+            background: "#DBEAFE", color: "#1D4ED8",
+            padding: "2px 10px", borderRadius: 12
+          }}>
+            {activeCategory}
+          </span>
+        )}
+      </h2>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
-        {PRODUCTS.map((p) => (
+        {filteredProducts.map((p) => (
           <div key={p.id} style={{
             border: "1px solid #E2E8F0", borderRadius: 10,
             padding: 16, textAlign: "center", background: "#fff"
