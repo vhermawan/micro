@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Micro Frontend Communication Diagram</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 40px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      color: #F8FAFC;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #64748B;
+      margin-bottom: 40px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      max-width: 1200px;
+      margin: 0 auto 40px;
+    }
+    .card {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .card h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h2 .num {
+      background: #2563EB;
+      color: #fff;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .mermaid {
+      background: transparent;
+    }
+
+    /* Summary table */
+    .summary {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .summary h2 {
+      font-size: 14px;
+      color: #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      background: #0F172A;
+      color: #64748B;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      padding: 10px 14px;
+      border-top: 1px solid #334155;
+      color: #CBD5E1;
+    }
+    td code {
+      background: #0F172A;
+      color: #7DD3FC;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.post { background: #1D4ED8; color: #BFDBFE; }
+    .badge.custom { background: #065F46; color: #6EE7B7; }
+  </style>
+</head>
+<body>
+
+  <h1>Micro Frontend — Communication Diagram</h1>
+  <p class="subtitle">host-app (:3000) &nbsp;|&nbsp; micro-header (:3001) &nbsp;|&nbsp; micro-product (:3002) &nbsp;|&nbsp; micro-cart (:3003)</p>
+
+  <div class="grid">
+
+    <!-- Alur 1 -->
+    <div class="card">
+      <h2><span class="num">1</span> Add to Cart</h2>
+      <div class="mermaid">
+sequenceDiagram
+  actor User
+  participant P as micro-product<br/>(:3002 iframe)
+  participant H as host-app<br/>(:3000)
+  participant MH as micro-header<br/>(Web Component)
+
+  User->>P: Klik "Tambah ke Cart"
+  P->>P: localStorage.setItem("cart")
+  P->>H: postMessage(cart:updated, cart:[...])
+  H->>H: cartRef = e.data.cart
+  H->>MH: CustomEvent("cart:updated")
+  MH->>MH: setCartCount(n) → badge update
+      </div>
+    </div>
+
+    <!-- Alur 2 -->
+    <div class="card">
+      <h2><span class="num">2</span> Buka Tab Cart</h2>
+      <div class="mermaid">
+sequenceDiagram
+  actor User
+  participant H as host-app<br/>(:3000)
+  participant C as micro-cart<br/>(:3003 iframe)
+
+  User->>H: Klik tab "Cart"
+  H->>H: setTab("cart") → mount iframe
+  H->>C: iframe onLoad fired
+  H->>C: postMessage(cart:data, cart: cartRef)
+  C->>C: setItems(cart) → render list
+      </div>
+    </div>
+
+    <!-- Alur 3 -->
+    <div class="card">
+      <h2><span class="num">3</span> Remove Item di Cart</h2>
+      <div class="mermaid">
+sequenceDiagram
+  actor User
+  participant C as micro-cart<br/>(:3003 iframe)
+  participant H as host-app<br/>(:3000)
+  participant MH as micro-header<br/>(Web Component)
+
+  User->>C: Klik ✕ pada item
+  C->>C: filter items → update state
+  C->>H: postMessage(cart:updated, cart: newItems)
+  H->>H: cartRef = newItems
+  H->>MH: CustomEvent("cart:updated")
+  MH->>MH: badge count update
+      </div>
+    </div>
+
+    <!-- Alur 4 -->
+    <div class="card">
+      <h2><span class="num">4</span> Filter Kategori dari Header</h2>
+      <div class="mermaid">
+sequenceDiagram
+  actor User
+  participant MH as micro-header<br/>(Web Component)
+  participant H as host-app<br/>(:3000)
+  participant P as micro-product<br/>(:3002 iframe)
+
+  User->>MH: Klik "Electronics" / "Books" / "Home"
+  MH->>H: CustomEvent("category:filter", {cat})
+  H->>H: setTab("products")
+  H->>P: postMessage(category:filter, category)
+  P->>P: setActiveCategory → filter PRODUCTS
+  P->>P: re-render produk
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <h2>Ringkasan Teknik Komunikasi</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Dari</th>
+          <th>Ke</th>
+          <th>Teknik</th>
+          <th>Event / Type</th>
+          <th>Alasan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>micro-product (:3002)</td>
+          <td>host-app (:3000)</td>
+          <td><span class="badge post">postMessage</span></td>
+          <td><code>cart:updated</code></td>
+          <td>Cross-origin (iframe → parent)</td>
+        </tr>
+        <tr>
+          <td>micro-cart (:3003)</td>
+          <td>host-app (:3000)</td>
+          <td><span class="badge post">postMessage</span></td>
+          <td><code>cart:updated</code></td>
+          <td>Cross-origin (iframe → parent)</td>
+        </tr>
+        <tr>
+          <td>host-app (:3000)</td>
+          <td>micro-cart (:3003)</td>
+          <td><span class="badge post">postMessage</span></td>
+          <td><code>cart:data</code></td>
+          <td>Cross-origin (parent → iframe)</td>
+        </tr>
+        <tr>
+          <td>host-app (:3000)</td>
+          <td>micro-product (:3002)</td>
+          <td><span class="badge post">postMessage</span></td>
+          <td><code>category:filter</code></td>
+          <td>Cross-origin (parent → iframe)</td>
+        </tr>
+        <tr>
+          <td>micro-header (Web Component)</td>
+          <td>host-app (:3000)</td>
+          <td><span class="badge custom">CustomEvent</span></td>
+          <td><code>category:filter</code></td>
+          <td>Same origin (Web Component di dalam host)</td>
+        </tr>
+        <tr>
+          <td>host-app (:3000)</td>
+          <td>micro-header (Web Component)</td>
+          <td><span class="badge custom">CustomEvent</span></td>
+          <td><code>cart:updated</code></td>
+          <td>Same origin (Web Component di dalam host)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      themeVariables: {
+        primaryColor: '#1D4ED8',
+        primaryTextColor: '#F8FAFC',
+        primaryBorderColor: '#3B82F6',
+        lineColor: '#64748B',
+        secondaryColor: '#1E293B',
+        tertiaryColor: '#0F172A',
+        background: '#1E293B',
+        mainBkg: '#1E293B',
+        nodeBorder: '#3B82F6',
+        clusterBkg: '#0F172A',
+        titleColor: '#F8FAFC',
+        edgeLabelBackground: '#1E293B',
+        actorBkg: '#1E293B',
+        actorBorder: '#3B82F6',
+        actorTextColor: '#F8FAFC',
+        actorLineColor: '#64748B',
+        signalColor: '#94A3B8',
+        signalTextColor: '#F8FAFC',
+        labelBoxBkgColor: '#1E293B',
+        labelBoxBorderColor: '#3B82F6',
+        labelTextColor: '#F8FAFC',
+        loopTextColor: '#F8FAFC',
+        noteBorderColor: '#F59E0B',
+        noteBkgColor: '#78350F',
+        noteTextColor: '#FEF3C7',
+        activationBorderColor: '#3B82F6',
+        activationBkgColor: '#1D4ED8',
+        sequenceNumberColor: '#F8FAFC',
+      }
+    });
+  </script>
+</body>
+</html>
